@@ -42,3 +42,9 @@ make_junction.bat
 
 # Generated artwork (local only, not part of repo)
 BONZO_creative_ai_Grafiki/
+
+# Scratch & temporary files
+scratch/
+*.tmp
+scripts_test_images.py
+

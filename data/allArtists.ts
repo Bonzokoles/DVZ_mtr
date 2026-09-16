@@ -63,6 +63,65 @@ const mappedCheatSheet: ExtendedArtist[] = CHEAT_SHEET_ARTISTS.map((a: any) => {
   } as ExtendedArtist;
 });
 
+function normalizeName(str: string): string {
+  const clean = String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/ł/g, 'l')
+    .replace(/Ł/g, 'l')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, '')
+    .trim();
+  return clean.split(/\s+/).filter(Boolean).sort().join('');
+}
+
+const ARTIST_IMAGE_ALIASES: Record<string, string> = {
+  'mc-escher': '/img/artists/mc-escher.webp',
+  'jean-giraud-blueberry': '/img/artists/jean-giraud-blueberry.webp',
+  'syd-mead-industrial': '/img/artists/syd-mead-industrial.webp',
+  'geoff-darrow': '/img/artists/geoff-darrow.webp',
+  'ralph-mcquarrie': '/img/artists/ralph-mcquarrie.webp',
+  'rembrandt': '/img/artists/rembrandt.webp',
+  'hr-giger': '/img/HR-Giger.webp',
+  'android-jones': '/img/Andrew-Android-Jones.webp',
+  'jmw-turner': '/img/William-Turner.webp',
+  'hirohiko-araki': '/img/Nobuyoshi-Araki.webp',
+  'greg-rutkowski': '/img/Greg-Rutkowski.webp',
+  'ross-tran': '/img/Ross-Tran.webp',
+  'vincent-van-gogh': '/img/Vincent-van-Gogh.webp',
+  'david-macaulay': '/img/artists/david-macaulay.webp',
+  'doug-chiang': '/img/artists/doug-chiang.webp',
+  'scott-robertson': '/img/artists/scott-robertson.webp',
+  'mamoru-oshii': '/img/artists/mamoru-oshii.webp',
+  'naoki-urasawa': '/img/artists/naoki-urasawa.webp',
+  'eiichiro-oda': '/img/artists/eiichiro-oda.webp',
+  'masashi-kishimoto': '/img/artists/masashi-kishimoto.webp',
+  'caravaggio': '/img/artists/caravaggio.webp',
+  'chuck-close': '/img/artists/chuck-close.webp',
+  'diego-fazio': '/img/artists/diego-fazio.webp',
+  'alyssa-monks': '/img/artists/alyssa-monks.webp',
+  'rene-magritte': '/img/artists/rene-magritte.webp',
+  'frida-kahlo': '/img/artists/frida-kahlo.webp',
+  'yves-tanguy': '/img/artists/yves-tanguy.webp',
+  'francis-bacon': '/img/artists/francis-bacon.webp',
+  'piet-mondrian': '/img/artists/piet-mondrian.webp',
+  'luis-royo': '/img/artists/luis-royo.webp',
+  'kinuko-y-craft': '/img/artists/kinuko-y-craft.webp',
+  'james-gurney': '/img/artists/james-gurney.webp',
+  'ivan-shishkin': '/img/artists/ivan-shishkin.webp',
+  'bob-ross': '/img/artists/bob-ross.webp',
+  'david-hockney': '/img/artists/david-hockney.webp',
+  'roger-deakins': '/img/artists/roger-deakins.webp',
+  'denis-villeneuve': '/img/artists/denis-villeneuve.webp',
+  'miles-johnston': '/img/artists/miles-johnston.webp',
+  'john-romita-jr': '/img/artists/john-romita-jr.webp',
+  'fiona-staples': '/img/artists/fiona-staples.webp',
+  'banksy': '/img/artists/banksy.webp',
+  'paul-chadeisson': '/img/artists/paul-chadeisson.webp',
+  'feng-zhu': '/img/artists/feng-zhu.webp',
+  'david-mazzucchelli': '/img/artists/david-mazzucchelli.webp'
+};
+
 let cached: Artist[] | null = null;
 
 export function getAllArtists(): Artist[] {
@@ -70,24 +129,29 @@ export function getAllArtists(): Artist[] {
 
   const mergedArtists: Artist[] = [...ARTIST_REGISTRY];
   mappedCheatSheet.forEach((cheatArtist) => {
-    const exists = mergedArtists.some(
-      (a) => a.name.toLowerCase() === cheatArtist.name.toLowerCase()
+    const idx = mergedArtists.findIndex(
+      (a) => normalizeName(a.name) === normalizeName(cheatArtist.name) || a.id === cheatArtist.id
     );
-    if (!exists) {
+    if (idx === -1) {
       mergedArtists.push(cheatArtist);
     } else {
-      const idx = mergedArtists.findIndex(
-        (a) => a.name.toLowerCase() === cheatArtist.name.toLowerCase()
-      );
-      if (idx !== -1) {
-        if (!mergedArtists[idx].imageSlot) {
-          mergedArtists[idx].imageSlot = cheatArtist.imageSlot;
-        }
-        (mergedArtists[idx] as any).born = cheatArtist.born;
-        (mergedArtists[idx] as any).death = cheatArtist.death;
-        (mergedArtists[idx] as any).checkpoint = cheatArtist.checkpoint;
-        (mergedArtists[idx] as any).nPrompt = cheatArtist.nPrompt;
+      if (!mergedArtists[idx].imageSlot && cheatArtist.imageSlot) {
+        mergedArtists[idx].imageSlot = cheatArtist.imageSlot;
       }
+      if (!(mergedArtists[idx] as any).born) (mergedArtists[idx] as any).born = cheatArtist.born;
+      if (!(mergedArtists[idx] as any).death) (mergedArtists[idx] as any).death = cheatArtist.death;
+      if (!(mergedArtists[idx] as any).checkpoint) (mergedArtists[idx] as any).checkpoint = cheatArtist.checkpoint;
+      if (!(mergedArtists[idx] as any).nPrompt) (mergedArtists[idx] as any).nPrompt = cheatArtist.nPrompt;
+    }
+  });
+
+  // Assign image slots from alias map or default path
+  mergedArtists.forEach((a) => {
+    if (ARTIST_IMAGE_ALIASES[a.id]) {
+      a.imageSlot = ARTIST_IMAGE_ALIASES[a.id];
+    } else if (!a.imageSlot) {
+      const cleanId = a.id.replace(/[^a-zA-Z0-9-]/g, '-').replace(/-+/g, '-');
+      a.imageSlot = `/img/artists/${cleanId}.webp`;
     }
   });
 

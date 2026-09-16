@@ -499,18 +499,82 @@ export function renderWildcardsHTML(): string {
       display: grid;
       grid-template-columns: 1fr 1fr;
       grid-template-rows: 1fr 1fr;
-      gap: 2px;
+      gap: 3px;
+    }
+    .quad-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border: 1px solid #181c26;
+      background: #05070a;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .quad-wrapper:hover {
+      border-color: #3b4252;
+    }
+    .quad-wrapper.selected {
+      border: 2px solid #d4a574 !important;
+      box-shadow: inset 0 0 0 1px #d4a574;
     }
     .split-img {
       width: 100%;
       height: 100%;
       background-size: 200% 200%;
       background-repeat: no-repeat;
+      transition: transform 0.2s ease;
+    }
+    .quad-wrapper:hover .split-img {
+      transform: scale(1.03);
     }
     .split-img.tl { background-position: 0% 0%; }
     .split-img.tr { background-position: 100% 0%; }
     .split-img.bl { background-position: 0% 100%; }
     .split-img.br { background-position: 100% 100%; }
+
+    .quad-label {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: rgba(5, 7, 10, 0.85);
+      border: 1px solid #1f2937;
+      color: #d4a574;
+      font-family: ui-monospace, monospace;
+      font-size: 8px;
+      font-weight: 800;
+      padding: 1px 4px;
+      pointer-events: none;
+      z-index: 5;
+      transition: all 0.15s ease;
+    }
+    .quad-wrapper.selected .quad-label {
+      background: #d4a574;
+      color: #0b0d12;
+      border-color: #d4a574;
+      font-weight: 900;
+    }
+
+    .quad-btn {
+      width: 100%;
+      background: #181c26;
+      border: 1px solid #2d3748;
+      color: #ffffff;
+      font-family: ui-monospace, monospace;
+      font-size: 9px;
+      font-weight: 700;
+      padding: 4px 6px;
+      cursor: pointer;
+      text-transform: uppercase;
+      transition: all 0.12s ease;
+      text-align: center;
+    }
+    .quad-btn:hover {
+      background: #d4a574;
+      color: #05070a;
+      border-color: #d4a574;
+    }
     .modal-action-btn {
       background: #d4a574;
       color: #0b0d12;
@@ -634,13 +698,28 @@ export function renderWildcardsHTML(): string {
         <button type="button" class="modal-close-btn" onclick="toggleDetailsModal(false)">[CLOSE]</button>
       </div>
       <div class="modal-body">
-        <div class="modal-left">
-          <div class="modal-img-container" id="modal-img-container">
-            <!-- Split Grid Injected via JS -->
+          <div class="modal-left">
+            <div class="modal-img-container" id="modal-img-container">
+              <!-- Split Grid Injected via JS -->
+            </div>
+
+            <!-- Permanent Toolbar for Selected Quadrant -->
+            <div id="modal-quad-toolbar" style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; font-family: ui-monospace, monospace; font-size: 9px; color: #9ca3af; text-transform: uppercase;">
+                <span>WYBRANY KADR:</span>
+                <span id="modal-quad-selected-label" style="color: #d4a574; font-weight: 800;">Q1 / TOP-LEFT</span>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px;">
+                <button type="button" class="modal-action-btn" onclick="window.triggerSelectedQuadAction('zoom')" style="padding: 6px 4px; font-size: 9px; background: #1f232b; color: #ffffff; border-color: #374151;" title="Podwójne kliknięcie w kadr lub kliknij tutaj, aby powiększyć">[ 🔍 POWIĘKSZ ]</button>
+                <button type="button" class="modal-action-btn" onclick="window.triggerSelectedQuadAction('canvas')" style="padding: 6px 4px; font-size: 9px;" title="Prześlij wybrany kadr do Canvas Studio">[ + CANVAS ]</button>
+                <button type="button" class="modal-action-btn" onclick="window.triggerSelectedQuadAction('pht2pht')" style="padding: 6px 4px; font-size: 9px;" title="Użyj wybranego kadru w Photo-to-Photo">[ PHT2PHT ]</button>
+                <button type="button" class="modal-action-btn" onclick="window.triggerSelectedQuadAction('download')" style="background: #181c26; color: #d4a574; border: 1px solid #d4a574; padding: 6px 4px; font-size: 9px;" title="Pobierz wycięty kadr jako PNG">[ 💾 POBIERZ ]</button>
+              </div>
+            </div>
+
+            <button type="button" id="modal-btn-add" class="modal-action-btn" style="margin-top: 8px;">[ADD ARTIST STYLE TO PROMPT]</button>
+            <a id="modal-btn-wiki" href="#" target="_blank" class="modal-action-btn" style="display: block; margin-top: 8px; text-align: center; text-decoration: none; background: transparent; color: #d4a574; border: 1px solid #d4a574;">[ SEARCH WIKIPEDIA ]</a>
           </div>
-          <button type="button" id="modal-btn-add" class="modal-action-btn">[ADD ARTIST STYLE TO PROMPT]</button>
-          <a id="modal-btn-wiki" href="#" target="_blank" class="modal-action-btn" style="display: block; margin-top: 8px; text-align: center; text-decoration: none; background: transparent; color: #d4a574; border: 1px solid #d4a574;">[ SEARCH WIKIPEDIA ]</a>
-        </div>
         <div class="modal-right">
           <div class="info-group">
             <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -674,6 +753,26 @@ export function renderWildcardsHTML(): string {
             <span class="info-label">KNOWN FOR:</span>
             <div id="modal-known" class="info-value-text">Known achievements...</div>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox Zoom Modal -->
+  <div id="lightbox-modal" class="modal-backdrop" onclick="window.closeLightboxModal(event)" style="z-index: 200;">
+    <div class="modal-content" onclick="event.stopPropagation()" style="max-width: 780px; background: #0e1017; border: 1px solid #2a3140;">
+      <div class="modal-header" style="background: #181b22; padding: 12px 16px;">
+        <div id="lightbox-title" class="modal-title" style="color: #d4a574;">POWIĘKSZONY KADR</div>
+        <button type="button" class="modal-close-btn" onclick="document.getElementById('lightbox-modal').classList.remove('visible')">[CLOSE X]</button>
+      </div>
+      <div style="padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 14px;">
+        <div style="width: 100%; aspect-ratio: 1; max-width: 580px; background: #05070a; border: 1px solid #1f2937; overflow: hidden; display: flex; align-items: center; justify-content: center;">
+          <img id="lightbox-img" src="" alt="Enlarged quadrant" style="width: 100%; height: 100%; object-fit: contain;" />
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; width: 100%; max-width: 580px;">
+          <button type="button" class="modal-action-btn" onclick="if(window._currentLightboxData) window.handleQuadAction(window._currentLightboxData.dataUrl, window._currentLightboxData.pos, 'canvas', window._currentLightboxData.artistId)">[ + CANVAS ]</button>
+          <button type="button" class="modal-action-btn" onclick="if(window._currentLightboxData) window.handleQuadAction(window._currentLightboxData.dataUrl, window._currentLightboxData.pos, 'pht2pht', window._currentLightboxData.artistId)">[ PHT2PHT ]</button>
+          <button type="button" class="modal-action-btn" onclick="if(window._currentLightboxData) window.handleQuadAction(window._currentLightboxData.dataUrl, window._currentLightboxData.pos, 'download', window._currentLightboxData.artistId)" style="background: #181c26; color: #d4a574; border-color: #d4a574;">[ 💾 POBIERZ PNG ]</button>
         </div>
       </div>
     </div>
@@ -899,6 +998,156 @@ export function renderWildcardsHTML(): string {
         showToast('[SERVER UNREACHABLE]');
       }
     };
+    window._currentLightboxData = null;
+
+    window.openLightbox = function(dataUrl, artistId, pos) {
+      const modal = document.getElementById('lightbox-modal');
+      const img = document.getElementById('lightbox-img');
+      const title = document.getElementById('lightbox-title');
+      if (!modal || !img) return;
+
+      const artist = ALL_ARTISTS.find(a => a.id === artistId);
+      const artistName = artist ? artist.name.toUpperCase() : artistId.toUpperCase();
+      title.textContent = 'POWIĘKSZONY KADR // ' + artistName + ' (' + pos.toUpperCase() + ')';
+      img.src = dataUrl;
+      window._currentLightboxData = { dataUrl, artistId, pos };
+      modal.classList.add('visible');
+    };
+
+    window.closeLightboxModal = function(event) {
+      if (event && event.target && event.target.id !== 'lightbox-modal') return;
+      const modal = document.getElementById('lightbox-modal');
+      if (modal) modal.classList.remove('visible');
+    };
+
+    window.handleQuadAction = function(src, pos, action, artistId) {
+      // If src is already a dataUrl (e.g. from Lightbox), execute directly
+      if (src && src.startsWith('data:image/')) {
+        if (action === 'zoom' || action === 'enlarge') {
+          window.openLightbox(src, artistId, pos);
+        } else if (action === 'download') {
+          const a = document.createElement('a');
+          a.href = src;
+          a.download = artistId + '-' + pos + '.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('[POBRANO KADR ' + pos.toUpperCase() + ']');
+        } else if (action === 'canvas') {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage({ type: 'BONZO_ADD_CANVAS_LAYER', dataUrl: src, label: artistId + ' ' + pos }, '*');
+          }
+          showToast('[DODANO DO CANVAS]');
+        } else if (action === 'pht2pht') {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage({ type: 'BONZO_START_PHT2PHT', dataUrl: src, artistId: artistId }, '*');
+          }
+          showToast('[PRZEKAZANO DO PHT2PHT]');
+        }
+        return;
+      }
+
+      const performAction = (dataUrl) => {
+        if (action === 'zoom' || action === 'enlarge') {
+          window.openLightbox(dataUrl, artistId, pos);
+        } else if (action === 'download') {
+          const a = document.createElement('a');
+          a.href = dataUrl;
+          a.download = artistId + '-' + pos + '.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('[POBRANO KADR ' + pos.toUpperCase() + ']');
+        } else if (action === 'canvas') {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage({ type: 'BONZO_ADD_CANVAS_LAYER', dataUrl: dataUrl, label: artistId + ' ' + pos }, '*');
+          }
+          showToast('[DODANO DO CANVAS]');
+        } else if (action === 'pht2pht') {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage({ type: 'BONZO_START_PHT2PHT', dataUrl: dataUrl, artistId: artistId }, '*');
+          }
+          showToast('[PRZEKAZANO DO PHT2PHT]');
+        }
+      };
+
+      const crop = (useCors) => {
+        const img = new Image();
+        if (useCors) img.crossOrigin = 'anonymous';
+        img.onload = function() {
+          try {
+            const canvas = document.createElement('canvas');
+            const hw = Math.floor(img.naturalWidth / 2) || 512;
+            const hh = Math.floor(img.naturalHeight / 2) || 512;
+            canvas.width = hw;
+            canvas.height = hh;
+            const ctx = canvas.getContext('2d');
+
+            let sx = 0, sy = 0;
+            if (pos === 'tr') { sx = hw; sy = 0; }
+            else if (pos === 'bl') { sx = 0; sy = hh; }
+            else if (pos === 'br') { sx = hw; sy = hh; }
+
+            ctx.drawImage(img, sx, sy, hw, hh, 0, 0, hw, hh);
+            const dataUrl = canvas.toDataURL('image/png');
+            performAction(dataUrl);
+          } catch (err) {
+            if (useCors) {
+              crop(false);
+            } else {
+              showToast('[BŁĄD PRZYCINANIA KADRU]');
+            }
+          }
+        };
+        img.onerror = function() {
+          if (useCors) {
+            crop(false);
+          } else {
+            showToast('[BŁĄD ŁADOWANIA OBRAZU]');
+          }
+        };
+        img.src = src;
+      };
+
+      crop(true);
+    };
+
+    window._selectedQuadState = null;
+
+    window.selectQuadrant = function(src, pos, artistId) {
+      window._selectedQuadState = { src, pos, artistId };
+
+      // Update DOM selection states
+      document.querySelectorAll('.quad-wrapper').forEach(el => {
+        if (el.dataset.pos === pos) {
+          el.classList.add('selected');
+        } else {
+          el.classList.remove('selected');
+        }
+      });
+
+      // Update Toolbar Label
+      const posLabels = {
+        tl: 'Q1 / TOP-LEFT',
+        tr: 'Q2 / TOP-RIGHT',
+        bl: 'Q3 / BOTTOM-LEFT',
+        br: 'Q4 / BOTTOM-RIGHT'
+      };
+      const labelEl = document.getElementById('modal-quad-selected-label');
+      if (labelEl) {
+        labelEl.textContent = posLabels[pos] || pos.toUpperCase();
+      }
+    };
+
+    window.triggerSelectedQuadAction = function(action) {
+      if (!window._selectedQuadState) {
+        showToast('[PROSZĘ ZAZNACZYĆ KADR]');
+        return;
+      }
+      const { src, pos, artistId } = window._selectedQuadState;
+      window.handleQuadAction(src, pos, action, artistId);
+    };
+
     function openArtistDetails(artistId) {
       const artist = ALL_ARTISTS.find(a => a.id === artistId);
       if (!artist) return;
@@ -907,13 +1156,23 @@ export function renderWildcardsHTML(): string {
       
       const imgContainer = document.getElementById('modal-img-container');
       const applySplitImage = (src) => {
+        const createQuad = (pos, label) => {
+          return '<div class="quad-wrapper ' + (pos === 'tl' ? 'selected' : '') + '" data-pos="' + pos + '" onclick="window.selectQuadrant(\\'' + src + '\\', \\'' + pos + '\\', \\'' + artist.id + '\\')" ondblclick="window.handleQuadAction(\\'' + src + '\\', \\'' + pos + '\\', \\'zoom\\', \\'' + artist.id + '\\')" title="Kliknij 1x aby zaznaczyć, 2x aby powiększyć">' +
+            '<span class="quad-label">' + label + '</span>' +
+            '<div class="split-img ' + pos + '" style="background-image: url(\\'' + src + '\\')"></div>' +
+          '</div>';
+        };
+
         imgContainer.innerHTML = 
-          '<div class="split-img tl" style="background-image: url(\\'' + src + '\\')"></div>' +
-          '<div class="split-img tr" style="background-image: url(\\'' + src + '\\')"></div>' +
-          '<div class="split-img bl" style="background-image: url(\\'' + src + '\\')"></div>' +
-          '<div class="split-img br" style="background-image: url(\\'' + src + '\\')"></div>';
+          createQuad('tl', 'Q1 / TOP-LEFT') +
+          createQuad('tr', 'Q2 / TOP-RIGHT') +
+          createQuad('bl', 'Q3 / BOTTOM-LEFT') +
+          createQuad('br', 'Q4 / BOTTOM-RIGHT');
         imgContainer.style.display = 'grid';
         imgContainer.style.background = '#0b0d12';
+
+        // Default auto-select Q1 when modal opens
+        window.selectQuadrant(src, 'tl', artist.id);
       };
 
       const showUploadFallback = () => {
@@ -932,21 +1191,27 @@ export function renderWildcardsHTML(): string {
       };
 
       const cleanId = artist.id.replace(/[^a-zA-Z0-9-]/g, '-').replace(/-+/g, '-');
-      const predictedSrc = '/img/artists/' + cleanId + '.webp';
-      
-      const testImg = new Image();
-      testImg.onload = function() { applySplitImage(predictedSrc); };
-      testImg.onerror = function() {
-        if (artist.imageSlot) {
-          const testOrig = new Image();
-          testOrig.onload = function() { applySplitImage(artist.imageSlot); };
-          testOrig.onerror = function() { showUploadFallback(); };
-          testOrig.src = artist.imageSlot;
-        } else {
-          showUploadFallback();
-        }
+      const predictedSrc = '/img/' + cleanId + '.webp';
+      const primarySrc = artist.imageSlot || predictedSrc;
+      const secondarySrc = artist.imageSlot ? predictedSrc : null;
+
+      const tryLoad = (primary, secondary) => {
+        const testImg = new Image();
+        testImg.onload = function() { applySplitImage(primary); };
+        testImg.onerror = function() {
+          if (secondary) {
+            const testImg2 = new Image();
+            testImg2.onload = function() { applySplitImage(secondary); };
+            testImg2.onerror = function() { showUploadFallback(); };
+            testImg2.src = secondary;
+          } else {
+            showUploadFallback();
+          }
+        };
+        testImg.src = primary;
       };
-      testImg.src = predictedSrc + '?t=' + Date.now();
+
+      tryLoad(primarySrc, secondarySrc);
 
       const promptBox = document.getElementById('modal-prompt-box');
       promptBox.dataset.base = artist.promptPrefix;

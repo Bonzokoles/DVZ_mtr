@@ -54,11 +54,35 @@ export const PRESETS: GenerationPreset[] = [
   },
   {
     id: 'gpt-image',
+    label: 'GPT Image 1.5',
+    provider: 'openai',
+    model: 'gpt-image-1.5',
+    mode: 'quality',
+    description: 'OpenAI flagship image model — best photorealism & instruction following ($0.04/img)',
+  },
+  {
+    id: 'gpt-image-1',
     label: 'GPT Image 1',
     provider: 'openai',
-    model: 'dall-e-3',
+    model: 'gpt-image-1',
     mode: 'quality',
-    description: 'OpenAI DALL-E 3 rich semantic conceptual comprehension ($0.04/img)',
+    description: 'OpenAI GPT Image 1 — strong realism, good prompt fidelity ($0.04/img)',
+  },
+  {
+    id: 'gpt-image-mini',
+    label: 'GPT Image 1 Mini',
+    provider: 'openai',
+    model: 'gpt-image-1-mini',
+    mode: 'fast',
+    description: 'OpenAI GPT Image 1 Mini — cheapest realistic option ($0.01/img)',
+  },
+  {
+    id: 'gpt-image-2.5',
+    label: 'GPT Image 2.5 (Sunburst)',
+    provider: 'openai',
+    model: 'gpt-image-2.5-sunburst',
+    mode: 'quality',
+    description: 'OpenAI GPT Image 2.5 — newest generation, highest fidelity',
   },
   {
     id: 'nano-banana',
@@ -367,6 +391,66 @@ export const MODELS: ModelInfo[] = [
     provider: 'openai',
     category: 'image',
     costPerImage: 0.02,
+    maxOutputs: 4,
+    supportsNegativePrompt: false,
+    supportsSeed: false,
+  },
+  {
+    id: 'gpt-image-1.5',
+    label: 'GPT Image 1.5',
+    provider: 'openai',
+    category: 'image',
+    costPerImage: 0.04,
+    maxOutputs: 4,
+    supportsNegativePrompt: false,
+    supportsSeed: false,
+  },
+  {
+    id: 'gpt-image-1',
+    label: 'GPT Image 1',
+    provider: 'openai',
+    category: 'image',
+    costPerImage: 0.04,
+    maxOutputs: 4,
+    supportsNegativePrompt: false,
+    supportsSeed: false,
+  },
+  {
+    id: 'gpt-image-1-mini',
+    label: 'GPT Image 1 Mini',
+    provider: 'openai',
+    category: 'image',
+    costPerImage: 0.01,
+    maxOutputs: 4,
+    supportsNegativePrompt: false,
+    supportsSeed: false,
+  },
+  {
+    id: 'gpt-image-2.5-sunburst',
+    label: 'GPT Image 2.5 (Sunburst)',
+    provider: 'openai',
+    category: 'image',
+    costPerImage: 0.05,
+    maxOutputs: 4,
+    supportsNegativePrompt: false,
+    supportsSeed: false,
+  },
+  {
+    id: 'gpt-image-2.5-flare',
+    label: 'GPT Image 2.5 (Flare)',
+    provider: 'openai',
+    category: 'image',
+    costPerImage: 0.05,
+    maxOutputs: 4,
+    supportsNegativePrompt: false,
+    supportsSeed: false,
+  },
+  {
+    id: 'chatgpt-image-latest',
+    label: 'ChatGPT Image (latest)',
+    provider: 'openai',
+    category: 'image',
+    costPerImage: 0.04,
     maxOutputs: 4,
     supportsNegativePrompt: false,
     supportsSeed: false,
@@ -876,13 +960,26 @@ export const executeMultiProviderGeneration = async (
           ? '1792x1024'
           : '1024x1792';
 
-      const payload = {
+      const isGptImage =
+        model.startsWith('gpt-image') || model.startsWith('chatgpt-image');
+      const gptImageSize =
+        width >= 1024 && height >= 1024
+          ? '1024x1024'
+          : width > height
+          ? '1536x1024'
+          : '1024x1536';
+
+      const payload: Record<string, unknown> = {
         model,
         prompt,
         n: Math.min(model === 'dall-e-3' ? 1 : 4, count),
-        size: openaiSize,
-        response_format: 'b64_json',
+        size: isGptImage ? gptImageSize : openaiSize,
       };
+
+      // gpt-image-* zawsze zwraca b64_json i odrzuca response_format oraz rozmiary DALL·E.
+      if (!isGptImage) {
+        payload.response_format = 'b64_json';
+      }
 
       try {
         emitProgress(35, 'OPENAI_DISPATCH', `Calling OpenAI ${model}...`);
